@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KSDL ERP - Inventory Management</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+<div class="sidebar">
+    <h2>🌿 KSDL ERP</h2>
+    <p>Inventory Management</p>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#inventory">Inventory</a>
+    <a href="#activity">Stock Activity</a>
+    {% if user.role == "admin" %}
+    <a href="#users">User Administration</a>
+    {% endif %}
+    <div class="side-bottom">
+        Signed in as {{ user.role|capitalize }}
+    </div>
+</div>
+
+<main class="main">
+    <header>
+        <div>
+            <p class="eyebrow">OPERATIONS / MATERIALS</p>
+            <h1>Inventory Dashboard</h1>
+            <p>Manage your materials and stock efficiently.</p>
+        </div>
+        <div class="account">
+            <span class="user-label">{{ user.username }} · {{ user.role|capitalize }}</span>
+            <form action="{{ url_for('logout') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="logout-button" type="submit">Sign out</button>
+            </form>
+        </div>
+    </header>
+
+    <section id="dashboard">
+        <h2>Overview</h2>
+        <div class="cards">
+            <div class="card">
+                <p>Total Materials</p>
+                <h1 id="totalItems">0</h1>
+            </div>
+
+            <div class="card">
+                <p>Total Stock Quantity</p>
+                <h1 id="totalStock">0</h1>
+            </div>
+
+            <div class="card warning">
+                <p>Low Stock Alerts</p>
+                <h1 id="lowStock">0</h1>
+            </div>
+        </div>
+    </section>
+
+    <section id="inventory" class="panel">
+        <div class="heading">
+            <div>
+                <h2>Material Inventory</h2>
+                <p>Manage your available materials.</p>
+            </div>
+            {% if user.role == "admin" %}
+            <button onclick="showAddForm()">+ Add Material</button>
+            {% endif %}
+        </div>
+        <input
+            id="search"
+            placeholder="Search materials..."
+            oninput="loadMaterials()"
+        >
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Material</th>
+                        <th>Category</th>
+                        <th>Quantity</th>
+                        <th>Minimum Stock</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="materialsTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="activity" class="panel">
+        <h2>Recent Stock Activity</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Material</th>
+                        <th>Type</th>
+                        <th>Quantity</th>
+                        <th>Note</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="transactionsTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    {% if user.role == "admin" %}
+    <section id="users" class="panel">
+        <div class="heading">
+            <div>
+                <h2>User Administration</h2>
+                <p>Review accounts and assign administrator access.</p>
+            </div>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Joined</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTable"></tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+</main>
+
+<div id="addModal" class="modal">
+    <div class="modal-content">
+        <h2>Add New Material</h2>
+        <form id="addForm">
+            <label>Material Name</label>
+            <input name="name" required>
+            <label>Category</label>
+            <select name="category">
+                <option>Raw Material</option>
+                <option>Packaging</option>
+                <option>Finished Goods</option>
+                <option>Other</option>
+            </select>
+            <label>Unit</label>
+            <select name="unit">
+                <option>kg</option>
+                <option>litre</option>
+                <option>pcs</option>
+                <option>box</option>
+            </select>
+            <label>Opening Quantity</label>
+            <input name="quantity" type="number"
+            min="0" step="0.01" value="0" required>
+            <label>Minimum Stock</label>
+            <input name="min_stock" type="number"
+            min="0" step="0.01" value="0" required>
+            <button type="submit">Save Material</button>
+            <button type="button" class="cancel"
+            onclick="closeAddForm()">Cancel</button>
+        </form>
+    </div>
+</div>
+
+<div id="stockModal" class="modal">
+    <div class="modal-content">
+        <h2 id="stockHeading">Update Stock</h2>
+        <form id="stockForm">
+            <input type="hidden" name="material_id" id="materialId">
+            <label>Quantity</label>
+            <input name="quantity" type="number"
+            min="0.01" step="0.01" required>
+            <label>Note</label>
+            <input name="note" placeholder="Optional note">
+            <button type="submit">Save Transaction</button>
+            <button type="button" class="cancel"
+            onclick="closeStockForm()">Cancel</button>
+        </form>
+    </div>
+</div>
+
+<div id="message"></div>
+<script>
+    window.IS_ADMIN = {{ "true" if user.role == "admin" else "false" }};
+</script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
